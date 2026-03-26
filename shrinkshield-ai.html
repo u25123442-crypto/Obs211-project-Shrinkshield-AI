@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ShrinkShield AI — MVP Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0D1117;
+    --bg2: #161B24;
+    --bg3: #1E2530;
+    --border: #2A3244;
+    --amber: #F5A623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --amber-glow: rgba(245,166,35,0.3);
+    --red: #E53935;
+    --red-pale: rgba(229,57,53,0.12);
+    --green: #2ECC71;
+    --green-pale: rgba(46,204,113,0.12);
+    --blue: #4A90D9;
+    --blue-pale: rgba(74,144,217,0.12);
+    --text: #EDF2F7;
+    --text-dim: #8896A8;
+    --text-faint: #4A5568;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'IBM Plex Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --r: 16px;
+    --r-lg: 24px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: #08090C;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    padding: 20px;
+  }
+
+  /* ── Phone Shell ── */
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: var(--bg);
+    border-radius: 50px;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1.5px #2A3244,
+      0 0 0 8px #0D1117,
+      0 0 0 10px #1A1F2B,
+      0 30px 80px rgba(0,0,0,0.8),
+      inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  .phone-notch {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    width: 120px; height: 34px; background: #08090C; border-radius: 20px; z-index: 100;
+  }
+
+  .phone-inner {
+    position: absolute; inset: 0;
+    overflow: hidden; border-radius: 50px;
+  }
+
+  /* ── Screens ── */
+  .screen {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    transform: translateX(30px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 24px;
+  }
+  .screen.active {
+    opacity: 1; pointer-events: all; transform: translateX(0);
+  }
+  .screen.slide-back {
+    transform: translateX(-30px);
+  }
+
+  /* ── Status Bar ── */
+  .status-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 52px 28px 0;
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .status-right { display: flex; gap: 6px; align-items: center; }
+
+  /* ── Screen Header ── */
+  .screen-header {
+    padding: 18px 24px 0;
+    flex-shrink: 0;
+  }
+  .screen-header .back-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--amber); font-size: 14px; font-weight: 600;
+    cursor: pointer; background: none; border: none;
+    font-family: var(--font-body); padding: 0; margin-bottom: 14px;
+    opacity: 0.9;
+  }
+  .screen-header .back-btn:active { opacity: 0.6; }
+  .screen-title {
+    font-family: var(--font-head);
+    font-size: 26px; font-weight: 800;
+    color: var(--text); letter-spacing: -0.5px; line-height: 1.1;
+  }
+  .screen-sub {
+    font-size: 14px; color: var(--text-dim); margin-top: 5px;
+    line-height: 1.5;
+  }
+
+  /* ── Content ── */
+  .screen-content {
+    flex: 1; padding: 22px 24px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; padding: 18px 22px; border-radius: var(--r);
+    border: none; cursor: pointer; font-family: var(--font-head);
+    font-size: 17px; font-weight: 700; letter-spacing: 0.2px;
+    transition: all 0.15s ease; position: relative; overflow: hidden;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--amber); color: #0D1117;
+  }
+  .btn-primary::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+  }
+  .btn-primary:hover { box-shadow: 0 0 30px var(--amber-glow); }
+  .btn-secondary {
+    background: var(--bg3); color: var(--text); border: 1.5px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--amber); }
+  .btn-danger { background: var(--red); color: white; }
+  .btn-ghost {
+    background: transparent; color: var(--amber);
+    border: 1.5px solid var(--amber); font-size: 15px;
+  }
+  .btn-icon { font-size: 20px; }
+
+  /* ── Input Fields ── */
+  .field-group { display: flex; flex-direction: column; gap: 7px; }
+  .field-label {
+    font-size: 12px; font-weight: 600; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .field-input {
+    background: var(--bg2); border: 1.5px solid var(--border);
+    border-radius: var(--r); padding: 16px 18px;
+    color: var(--text); font-family: var(--font-body); font-size: 16px;
+    outline: none; width: 100%; transition: border-color 0.15s;
+  }
+  .field-input:focus { border-color: var(--amber); }
+  .field-input::placeholder { color: var(--text-faint); }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg2); border: 1.5px solid var(--border);
+    border-radius: var(--r-lg); padding: 20px;
+  }
+  .card.amber { border-color: var(--amber); background: var(--amber-dim); }
+  .card.red { border-color: var(--red); background: var(--red-pale); }
+  .card.green { border-color: var(--green); background: var(--green-pale); }
+  .card.blue { border-color: var(--blue); background: var(--blue-pale); }
+
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--border); flex-shrink: 0; }
+
+  /* ── ═══════════════════════════════════════════
+     SCREEN 1: HOME (DASHBOARD)
+  ══════════════════════════════════════════════ */
+  .home-hero {
+    padding: 60px 24px 0;
+    flex-shrink: 0;
+  }
+  .home-logo {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 32px;
+  }
+  .logo-mark {
+    width: 44px; height: 44px; background: var(--amber);
+    border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+    box-shadow: 0 0 20px var(--amber-glow);
+  }
+  .logo-text {
+    font-family: var(--font-head); font-size: 18px; font-weight: 800;
+    color: var(--text); letter-spacing: -0.3px;
+  }
+  .logo-sub { font-size: 11px; color: var(--text-dim); }
+
+  .home-greeting {
+    font-size: 13px; color: var(--amber); font-weight: 600;
+    letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .home-headline {
+    font-family: var(--font-head); font-size: 32px; font-weight: 800;
+    color: var(--text); line-height: 1.1; letter-spacing: -0.5px;
+  }
+  .home-headline span { color: var(--amber); }
+
+  .home-status {
+    display: flex; gap: 10px; margin: 18px 0 0;
+  }
+  .status-chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 30px; border: 1px solid var(--border);
+    font-size: 12px; font-weight: 600; color: var(--text-dim); background: var(--bg2);
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: pulse 2s infinite; }
+  .dot-green { background: var(--green); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .home-menu { padding: 0 24px; display: flex; flex-direction: column; gap: 12px; }
+
+  .menu-card {
+    background: var(--bg2); border: 1.5px solid var(--border);
+    border-radius: var(--r-lg); padding: 20px;
+    cursor: pointer; display: flex; align-items: center; gap: 16px;
+    transition: all 0.18s ease; position: relative; overflow: hidden;
+  }
+  .menu-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  }
+  .menu-card.amber-bar::before { background: var(--amber); }
+  .menu-card.blue-bar::before { background: var(--blue); }
+  .menu-card.green-bar::before { background: var(--green); }
+  .menu-card:active { transform: scale(0.98); border-color: var(--amber); }
+
+  .menu-icon {
+    width: 50px; height: 50px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center; font-size: 24px;
+    flex-shrink: 0;
+  }
+  .menu-icon.amber-bg { background: var(--amber-dim); }
+  .menu-icon.blue-bg { background: var(--blue-pale); }
+  .menu-icon.green-bg { background: var(--green-pale); }
+
+  .menu-text { flex: 1; }
+  .menu-title { font-family: var(--font-head); font-size: 17px; font-weight: 700; color: var(--text); }
+  .menu-desc { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+  .menu-arrow { color: var(--text-faint); font-size: 18px; }
+
+  /* ── ═══════════════════════════════════════════
+     SCREEN 2/3: STOCK & SALES INPUT
+  ══════════════════════════════════════════════ */
+  .product-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg2); border: 1.5px solid var(--border);
+    border-radius: var(--r); padding: 14px 16px;
+  }
+  .product-emoji { font-size: 24px; flex-shrink: 0; }
+  .product-info { flex: 1; }
+  .product-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .product-qty { font-family: var(--font-mono); font-size: 13px; color: var(--amber); }
+
+  .qty-stepper {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .stepper-btn {
+    width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: var(--bg3); color: var(--text); font-size: 20px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+  }
+  .stepper-btn:active { background: var(--amber); color: #0D1117; border-color: var(--amber); }
+  .stepper-val { font-family: var(--font-mono); font-size: 18px; font-weight: 500; color: var(--text); min-width: 36px; text-align: center; }
+
+  /* ── ═══════════════════════════════════════════
+     SCREEN 4: ANALYSE TRIGGER
+  ══════════════════════════════════════════════ */
+  .summary-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .summary-label { font-size: 14px; color: var(--text-dim); }
+  .summary-value { font-family: var(--font-mono); font-size: 15px; font-weight: 500; color: var(--text); }
+
+  /* ── ═══════════════════════════════════════════
+     SCREEN 5: PROCESSING
+  ══════════════════════════════════════════════ */
+  .processing-wrap {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 40px 24px; gap: 28px;
+  }
+  .scan-ring {
+    width: 120px; height: 120px; position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scan-ring svg { position: absolute; inset: 0; animation: rotate 2s linear infinite; }
+  @keyframes rotate { to { transform: rotate(360deg); } }
+  .scan-icon { font-size: 44px; }
+  .scan-label {
+    font-family: var(--font-head); font-size: 22px; font-weight: 700; color: var(--text);
+    text-align: center;
+  }
+  .scan-steps { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  .scan-step {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 14px; color: var(--text-dim);
+    opacity: 0; animation: stepIn 0.4s ease forwards;
+  }
+  .scan-step:nth-child(1) { animation-delay: 0.3s; }
+  .scan-step:nth-child(2) { animation-delay: 1.0s; }
+  .scan-step:nth-child(3) { animation-delay: 1.7s; }
+  @keyframes stepIn { to { opacity: 1; color: var(--text); } }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
+
+  /* ── ═══════════════════════════════════════════
+     SCREEN 6: RESULTS
+  ══════════════════════════════════════════════ */
+  .result-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 10px;
+  }
+  .result-box {
+    flex: 1; background: var(--bg3); border-radius: var(--r); padding: 16px;
+    text-align: center; border: 1.5px solid var(--border);
+  }
+  .result-box.highlight { border-color: var(--red); background: var(--red-pale); }
+  .result-box-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); font-weight: 600; }
+  .result-box-val { font-family: var(--font-mono); font-size: 30px; font-weight: 500; color: var(--text); margin: 4px 0; }
+  .result-box.highlight .result-box-val { color: var(--red); }
+  .result-box-unit { font-size: 12px; color: var(--text-faint); }
+
+  .discrepancy-banner {
+    background: var(--red-pale); border: 1.5px solid var(--red);
+    border-radius: var(--r); padding: 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .disc-icon { font-size: 24px; flex-shrink: 0; }
+  .disc-text { font-size: 14px; color: var(--text); line-height: 1.4; }
+  .disc-text strong { color: var(--red); font-family: var(--font-head); }
+
+  /* ── ═══════════════════════════════════════════
+     SCREEN 7: PATTERN
+  ══════════════════════════════════════════════ */
+  .timeline {
+    display: flex; flex-direction: column; gap: 0;
+  }
+  .tl-row {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .tl-time {
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-dim);
+    width: 48px; text-align: right; flex-shrink: 0;
+  }
+  .tl-line {
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+  }
+  .tl-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .tl-bar { width: 2px; height: 24px; background: var(--border); }
+  .tl-label { flex: 1; font-size: 14px; color: var(--text-dim); padding: 4px 0; }
+  .tl-row.hot .tl-dot { background: var(--red); box-shadow: 0 0 10px rgba(229,57,53,0.5); }
+  .tl-row.hot .tl-label { color: var(--text); font-weight: 600; }
+  .tl-row.hot .tl-time { color: var(--amber); }
+  .tl-row.normal .tl-dot { background: var(--border); }
+  .tl-row.warm .tl-dot { background: var(--amber); }
+  .tl-row.warm .tl-label { color: var(--amber); }
+
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; }
+  .bar-lbl { font-size: 12px; color: var(--text-dim); width: 52px; flex-shrink: 0; font-family: var(--font-mono); }
+  .bar-track { flex: 1; height: 20px; background: var(--bg3); border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: width 1s ease; }
+  .bar-fill.red { background: var(--red); }
+  .bar-fill.amber { background: var(--amber); }
+  .bar-fill.dim { background: var(--border); }
+  .bar-num { font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); width: 24px; }
+
+  /* ── ═══════════════════════════════════════════
+     SCREEN 8: ALERT
+  ══════════════════════════════════════════════ */
+  .alert-hero {
+    background: var(--red-pale); border: 1.5px solid var(--red);
+    border-radius: var(--r-lg); padding: 28px 24px; text-align: center;
+  }
+  .alert-icon { font-size: 52px; display: block; margin-bottom: 12px; animation: shake 0.5s ease 0.5s 2; }
+  @keyframes shake {
+    0%,100%{transform:rotate(0)} 25%{transform:rotate(-8deg)} 75%{transform:rotate(8deg)}
+  }
+  .alert-title { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: var(--red); }
+  .alert-body { font-size: 14px; color: var(--text); margin-top: 8px; line-height: 1.5; }
+
+  .risk-list { display: flex; flex-direction: column; gap: 10px; }
+  .risk-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 14px 16px;
+  }
+  .risk-icon { font-size: 20px; flex-shrink: 0; }
+  .risk-label { font-size: 14px; color: var(--text); font-weight: 600; }
+  .risk-sub { font-size: 12px; color: var(--text-dim); margin-top: 1px; }
+  .risk-level { margin-left: auto; }
+  .risk-badge {
+    padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+  }
+  .badge-high { background: var(--red-pale); color: var(--red); border: 1px solid var(--red); }
+  .badge-med { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber); }
+
+  /* ── ═══════════════════════════════════════════
+     SCREEN 9: RECOMMENDATION
+  ══════════════════════════════════════════════ */
+  .rec-hero {
+    background: linear-gradient(135deg, rgba(245,166,35,0.15), rgba(245,166,35,0.04));
+    border: 1.5px solid var(--amber); border-radius: var(--r-lg);
+    padding: 24px; text-align: center;
+  }
+  .rec-icon { font-size: 44px; margin-bottom: 10px; }
+  .rec-title { font-family: var(--font-head); font-size: 20px; font-weight: 800; color: var(--amber); }
+  .rec-quote { font-size: 15px; color: var(--text); margin-top: 8px; line-height: 1.5; font-style: italic; }
+
+  .action-list { display: flex; flex-direction: column; gap: 10px; }
+  .action-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 16px;
+  }
+  .action-num {
+    width: 28px; height: 28px; border-radius: 8px; background: var(--amber-dim);
+    border: 1px solid var(--amber); color: var(--amber);
+    font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .action-text { font-size: 14px; color: var(--text); line-height: 1.45; }
+  .action-text strong { color: var(--amber); }
+
+  /* ── Bottom indicator ── */
+  .phone-home-indicator {
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    width: 130px; height: 5px; background: rgba(255,255,255,0.15);
+    border-radius: 3px; z-index: 50;
+  }
+
+  /* ── Prototype label ── */
+  .proto-label {
+    position: fixed; bottom: 20px; right: 20px;
+    background: rgba(245,166,35,0.15); border: 1px solid var(--amber);
+    color: var(--amber); padding: 8px 16px; border-radius: 30px;
+    font-size: 12px; font-weight: 600; font-family: var(--font-mono);
+    backdrop-filter: blur(10px);
+  }
+
+  /* ── Progress Bar ── */
+  .progress-bar {
+    height: 3px; background: var(--border); border-radius: 2px; overflow: hidden;
+    margin: 0 24px 16px;
+    flex-shrink: 0;
+  }
+  .progress-fill { height: 100%; background: var(--amber); border-radius: 2px; transition: width 0.4s ease; }
+</style>
+</head>
+<body>
+
+<!-- ── Prototype Label ── -->
+<div class="proto-label">🎓 MVP Prototype</div>
+
+<!-- ══════════════════════════════════════════════════
+  PHONE SHELL
+══════════════════════════════════════════════════ -->
+<div class="phone">
+  <div class="phone-notch"></div>
+  <div class="phone-inner">
+
+    <!-- ══════════════════════════
+      SCREEN 1: HOME
+    ══════════════════════════ -->
+    <div class="screen active" id="s-home">
+      <div class="home-hero">
+        <div class="home-logo">
+          <div class="logo-mark">🛡</div>
+          <div>
+            <div class="logo-text">ShrinkShield AI</div>
+            <div class="logo-sub">Stock Intelligence Tool</div>
+          </div>
+        </div>
+        <div class="home-greeting">Welcome back, Loretta</div>
+        <div class="home-headline">Protect your<br><span>stock.</span></div>
+        <div class="home-status">
+          <div class="status-chip"><div class="status-dot dot-amber"></div> 1 alert pending</div>
+          <div class="status-chip"><div class="status-dot dot-green"></div> AI ready</div>
+        </div>
+      </div>
+      <div class="home-menu" style="margin-top:24px;">
+        <div class="menu-card amber-bar" onclick="goTo('s-stock')">
+          <div class="menu-icon amber-bg">📦</div>
+          <div class="menu-text">
+            <div class="menu-title">Enter Stock</div>
+            <div class="menu-desc">Count what you have now</div>
+          </div>
+          <div class="menu-arrow">›</div>
+        </div>
+        <div class="menu-card blue-bar" onclick="goTo('s-sales')">
+          <div class="menu-icon blue-bg">🧾</div>
+          <div class="menu-text">
+            <div class="menu-title">Enter Sales</div>
+            <div class="menu-desc">Record what was sold today</div>
+          </div>
+          <div class="menu-arrow">›</div>
+        </div>
+        <div class="menu-card green-bar" onclick="goTo('s-analyse')">
+          <div class="menu-icon green-bg">🧠</div>
+          <div class="menu-text">
+            <div class="menu-title">Analyse</div>
+            <div class="menu-desc">Find missing stock & patterns</div>
+          </div>
+          <div class="menu-arrow">›</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════
+      SCREEN 2: STOCK INPUT
+    ══════════════════════════ -->
+    <div class="screen" id="s-stock">
+      <div class="status-bar"><span>9:41</span><div class="status-right">●●● 5G 🔋</div></div>
+      <div class="screen-header">
+        <button class="back-btn" onclick="goBack()">← Back</button>
+        <div class="screen-title">Enter Stock</div>
+        <div class="screen-sub">How many do you have right now?</div>
+      </div>
+      <div class="progress-bar" style="margin-top:14px;"><div class="progress-fill" style="width:33%"></div></div>
+      <div class="screen-content">
+        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-dim); font-weight:600; margin-bottom:4px;">STEP 1 OF 3 — OPENING STOCK</div>
+
+        <!-- Product rows with steppers -->
+        <div class="product-row">
+          <div class="product-emoji">🥤</div>
+          <div class="product-info">
+            <div class="product-name">Cold Drinks (2L)</div>
+            <div class="product-qty" id="stock-drinks-lbl">100 units</div>
+          </div>
+          <div class="qty-stepper">
+            <button class="stepper-btn" onclick="changeStock('drinks', -1)">−</button>
+            <div class="stepper-val" id="stock-drinks">100</div>
+            <button class="stepper-btn" onclick="changeStock('drinks', 1)">+</button>
+          </div>
+        </div>
+
+        <div class="product-row">
+          <div class="product-emoji">🍬</div>
+          <div class="product-info">
+            <div class="product-name">Sweets (packets)</div>
+            <div class="product-qty" id="stock-sweets-lbl">60 units</div>
+          </div>
+          <div class="qty-stepper">
+            <button class="stepper-btn" onclick="changeStock('sweets', -1)">−</button>
+            <div class="stepper-val" id="stock-sweets">60</div>
+            <button class="stepper-btn" onclick="changeStock('sweets', 1)">+</button>
+          </div>
+        </div>
+
+        <div class="product-row">
+          <div class="product-emoji">🍞</div>
+          <div class="product-info">
+            <div class="product-name">Bread (loaves)</div>
+            <div class="product-qty" id="stock-bread-lbl">30 units</div>
+          </div>
+          <div class="qty-stepper">
+            <button class="stepper-btn" onclick="changeStock('bread', -1)">−</button>
+            <div class="stepper-val" id="stock-bread">30</div>
+            <button class="stepper-btn" onclick="changeStock('bread', 1)">+</button>
+          </div>
+        </div>
+
+        <div style="flex:1"></div>
+        <button class="btn btn-primary" onclick="goTo('s-sales')">
+          <span>Save & Next</span> <span class="btn-icon">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════
+      SCREEN 3: SALES INPUT
+    ══════════════════════════ -->
+    <div class="screen" id="s-sales">
+      <div class="status-bar"><span>9:41</span><div class="status-right">●●● 5G 🔋</div></div>
+      <div class="screen-header">
+        <button class="back-btn" onclick="goBack()">← Back</button>
+        <div class="screen-title">Enter Sales</div>
+        <div class="screen-sub">How many did you sell today?</div>
+      </div>
+      <div class="progress-bar" style="margin-top:14px;"><div class="progress-fill" style="width:66%"></div></div>
+      <div class="screen-content">
+        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-dim); font-weight:600; margin-bottom:4px;">STEP 2 OF 3 — SALES RECORDED</div>
+
+        <div class="product-row">
+          <div class="product-emoji">🥤</div>
+          <div class="product-info">
+            <div class="product-name">Cold Drinks sold</div>
+            <div class="product-qty" id="sales-drinks-lbl">80 units</div>
+          </div>
+          <div class="qty-stepper">
+            <button class="stepper-btn" onclick="changeSales('drinks', -1)">−</button>
+            <div class="stepper-val" id="sales-drinks">80</div>
+            <button class="stepper-btn" onclick="changeSales('drinks', 1)">+</button>
+          </div>
+        </div>
+
+        <div class="product-row">
+          <div class="product-emoji">🍬</div>
+          <div class="product-info">
+            <div class="product-name">Sweets sold</div>
+            <div class="product-qty" id="sales-sweets-lbl">40 units</div>
+          </div>
+          <div class="qty-stepper">
+            <button class="stepper-btn" onclick="changeSales('sweets', -1)">−</button>
+            <div class="stepper-val" id="sales-sweets">40</div>
+            <button class="stepper-btn" onclick="changeSales('sweets', 1)">+</button>
+          </div>
+        </div>
+
+        <div class="product-row">
+          <div class="product-emoji">🍞</div>
+          <div class="product-info">
+            <div class="product-name">Bread sold</div>
+            <div class="product-qty" id="sales-bread-lbl">18 units</div>
+          </div>
+          <div class="qty-stepper">
+            <button class="stepper-btn" onclick="changeSales('bread', -1)">−</button>
+            <div class="stepper-val" id="sales-bread">18</div>
+            <button class="stepper-btn" onclick="changeSales('bread', 1)">+</button>
+          </div>
+        </div>
+
+        <div style="flex:1"></div>
+        <button class="btn btn-primary" onclick="goTo('s-analyse')">
+          <span>Save & Continue</span> <span class="btn-icon">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════
+      SCREEN 4: ANALYSE TRIGGER
+    ══════════════════════════ -->
+    <div class="screen" id="s-analyse">
+      <div class="status-bar"><span>9:41</span><div class="status-right">●●● 5G 🔋</div></div>
+      <div class="screen-header">
+        <button class="back-btn" onclick="goBack()">← Back</button>
+        <div class="screen-title">Ready to<br>Analyse</div>
+        <div class="screen-sub">Review your data before running analysis.</div>
+      </div>
+      <div class="progress-bar" style="margin-top:14px;"><div class="progress-fill" style="width:90%"></div></div>
+      <div class="screen-content">
+        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-dim); font-weight:600;">STEP 3 OF 3 — CONFIRM DATA</div>
+        <div class="card">
+          <div class="summary-row">
+            <span class="summary-label">📦 Opening stock — Cold Drinks</span>
+            <span class="summary-value" id="sum-stock-drinks">100</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">🧾 Sold — Cold Drinks</span>
+            <span class="summary-value" id="sum-sales-drinks">80</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">📦 Opening stock — Sweets</span>
+            <span class="summary-value" id="sum-stock-sweets">60</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">🧾 Sold — Sweets</span>
+            <span class="summary-value" id="sum-sales-sweets">40</span>
+          </div>
+          <div class="summary-row" style="border:none">
+            <span class="summary-label">📦 Opening stock — Bread</span>
+            <span class="summary-value" id="sum-stock-bread">30</span>
+          </div>
+          <div class="summary-row" style="border:none">
+            <span class="summary-label">🧾 Sold — Bread</span>
+            <span class="summary-value" id="sum-sales-bread">18</span>
+          </div>
+        </div>
+        <div style="flex:1"></div>
+        <button class="btn btn-primary" style="font-size:18px; padding:22px;" onclick="runAnalysis()">
+          🧠 &nbsp; Run Analysis
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════
+      SCREEN 5: PROCESSING
+    ══════════════════════════ -->
+    <div class="screen" id="s-processing">
+      <div class="processing-wrap">
+        <div class="scan-ring">
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="54" stroke="#2A3244" stroke-width="4"/>
+            <path d="M60 6 A54 54 0 0 1 114 60" stroke="#F5A623" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="scan-icon">🛡️</div>
+        </div>
+        <div class="scan-label">AI is analysing<br>your stock data…</div>
+        <div class="scan-steps">
+          <div class="scan-step"><div class="step-dot"></div> Checking stock levels…</div>
+          <div class="scan-step"><div class="step-dot"></div> Detecting discrepancies…</div>
+          <div class="scan-step"><div class="step-dot"></div> Finding patterns…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════
+      SCREEN 6: RESULTS
+    ══════════════════════════ -->
+    <div class="screen" id="s-results">
+      <div class="status-bar"><span>9:41</span><div class="status-right">●●● 5G 🔋</div></div>
+      <div class="screen-header">
+        <button class="back-btn" onclick="goTo('s-home')">← Home</button>
+        <div class="screen-title">Results</div>
+        <div class="screen-sub">Cold Drinks — Today's count</div>
+      </div>
+      <div class="screen-content">
+        <div class="result-row">
+          <div class="result-box">
+            <div class="result-box-label">Opening</div>
+            <div class="result-box-val">100</div>
+            <div class="result-box-unit">units</div>
+          </div>
+          <div class="result-box">
+            <div class="result-box-label">Sold</div>
+            <div class="result-box-val">80</div>
+            <div class="result-box-unit">units</div>
+          </div>
+          <div class="result-box">
+            <div class="result-box-label">Expected</div>
+            <div class="result-box-val">20</div>
+            <div class="result-box-unit">should remain</div>
+          </div>
+        </div>
+        <div class="result-box highlight" style="text-align:center; margin:0;">
+          <div class="result-box-label" style="color:var(--red)">Actual Count</div>
+          <div class="result-box-val">10</div>
+          <div class="result-box-unit" style="color:var(--red)">found in stock</div>
+        </div>
+        <div class="discrepancy-banner">
+          <div class="disc-icon">⚠️</div>
+          <div class="disc-text">
+            <strong>10 units missing!</strong><br>
+            Expected 20 cold drinks but only 10 found. Discrepancy of 10 units detected.
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-dim); font-weight:600; margin-bottom:8px;">All Products</div>
+          <div class="summary-row"><span class="summary-label">🥤 Cold Drinks</span><span style="color:var(--red); font-weight:700; font-family:var(--font-mono)">−10 missing</span></div>
+          <div class="summary-row"><span class="summary-label">🍬 Sweets</span><span style="color:var(--green); font-weight:700; font-family:var(--font-mono)">✓ OK</span></div>
+          <div class="summary-row" style="border:none"><span class="summary-label">🍞 Bread</span><span style="color:var(--amber); font-weight:700; font-family:var(--font-mono)">−2 missing</span></div>
+        </div>
+        <button class="btn btn-primary" onclick="goTo('s-pattern')">
+          See Pattern Detection <span class="btn-icon">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════
+      SCREEN 7: PATTERN DETECTION
+    ══════════════════════════ -->
+    <div class="screen" id="s-pattern">
+      <div class="status-bar"><span>9:41</span><div class="status-right">●●● 5G 🔋</div></div>
+      <div class="screen-header">
+        <button class="back-btn" onclick="goBack()">← Results</button>
+        <div class="screen-title">Pattern<br>Detected</div>
+        <div class="screen-sub">AI found a recurring loss pattern.</div>
+      </div>
+      <div class="screen-content">
+        <div class="card amber">
+          <div style="font-size:13px; font-weight:600; color:var(--amber); margin-bottom:4px;">📊 KEY INSIGHT</div>
+          <div style="font-size:16px; color:var(--text); font-weight:600; line-height:1.5;">Cold drink losses increase between <span style="color:var(--amber); font-family:var(--font-mono)">17:00 – 18:00</span> on weekdays</div>
+        </div>
+
+        <!-- Time bar chart -->
+        <div class="card">
+          <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-dim); font-weight:600; margin-bottom:14px;">LOSS BY TIME OF DAY</div>
+          <div class="bar-chart">
+            <div class="bar-row"><div class="bar-lbl">08:00</div><div class="bar-track"><div class="bar-fill dim" style="width:10%"></div></div><div class="bar-num">1</div></div>
+            <div class="bar-row"><div class="bar-lbl">11:00</div><div class="bar-track"><div class="bar-fill dim" style="width:20%"></div></div><div class="bar-num">2</div></div>
+            <div class="bar-row"><div class="bar-lbl">13:00</div><div class="bar-track"><div class="bar-fill amber" style="width:40%"></div></div><div class="bar-num">4</div></div>
+            <div class="bar-row"><div class="bar-lbl">15:00</div><div class="bar-track"><div class="bar-fill amber" style="width:30%"></div></div><div class="bar-num">3</div></div>
+            <div class="bar-row" style="font-weight:700;"><div class="bar-lbl" style="color:var(--red)">17:00</div><div class="bar-track"><div class="bar-fill red" style="width:100%"></div></div><div class="bar-num" style="color:var(--red)">10</div></div>
+            <div class="bar-row"><div class="bar-lbl">19:00</div><div class="bar-track"><div class="bar-fill dim" style="width:5%"></div></div><div class="bar-num">0</div></div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex; gap:14px; align-items:center;">
+          <div style="font-size:32px;">📅</div>
+          <div>
+            <div style="font-weight:700; color:var(--text); font-size:15px;">Happens 4 out of 5 weekdays</div>
+            <div style="font-size:13px; color:var(--text-dim); margin-top:3px;">Monday – Friday, during after-school peak</div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="goTo('s-alert')">
+          View Alert <span class="btn-icon">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════
+      SCREEN 8: ALERT
+    ══════════════════════════ -->
+    <div class="screen" id="s-alert">
+      <div class="status-bar"><span>9:41</span><div class="status-right">●●● 5G 🔋</div></div>
+      <div class="screen-header">
+        <button class="back-btn" onclick="goBack()">← Pattern</button>
+        <div class="screen-title">⚠️ Alert</div>
+        <div class="screen-sub">Action required today.</div>
+      </div>
+      <div class="screen-content">
+        <div class="alert-hero">
+          <span class="alert-icon">🚨</span>
+          <div class="alert-title">HIGH-RISK DETECTED</div>
+          <div class="alert-body">Stock loss is happening at a specific time. ShrinkShield AI has flagged a high-risk window for Cold Drinks.</div>
+        </div>
+
+        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-dim); font-weight:600;">RISK ITEMS</div>
+        <div class="risk-list">
+          <div class="risk-item">
+            <div class="risk-icon">🥤</div>
+            <div>
+              <div class="risk-label">Cold Drinks (2L)</div>
+              <div class="risk-sub">17:00–18:00 · After-school peak</div>
+            </div>
+            <div class="risk-level"><span class="risk-badge badge-high">HIGH</span></div>
+          </div>
+          <div class="risk-item">
+            <div class="risk-icon">🍞</div>
+            <div>
+              <div class="risk-label">Bread</div>
+              <div class="risk-sub">Occasional shortfall detected</div>
+            </div>
+            <div class="risk-level"><span class="risk-badge badge-med">MEDIUM</span></div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex; align-items:center; gap:12px;">
+          <div style="font-size:28px;">⏰</div>
+          <div>
+            <div style="font-weight:700; color:var(--amber); font-size:15px;">Be extra careful today at 17:00</div>
+            <div style="font-size:13px; color:var(--text-dim); margin-top:3px;">That is the highest-risk hour for stock loss</div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="goTo('s-recommendation')">
+          See What To Do <span class="btn-icon">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════
+      SCREEN 9: RECOMMENDATION
+    ══════════════════════════ -->
+    <div class="screen" id="s-recommendation">
+      <div class="status-bar"><span>9:41</span><div class="status-right">●●● 5G 🔋</div></div>
+      <div class="screen-header">
+        <button class="back-btn" onclick="goBack()">← Alert</button>
+        <div class="screen-title">What To Do</div>
+        <div class="screen-sub">Simple actions to protect your stock.</div>
+      </div>
+      <div class="screen-content">
+        <div class="rec-hero">
+          <div class="rec-icon">💡</div>
+          <div class="rec-title">ShrinkShield Recommendation</div>
+          <div class="rec-quote">"Monitor cold drinks during peak hours and reposition stock to reduce loss."</div>
+        </div>
+
+        <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-dim); font-weight:600;">ACTION STEPS</div>
+        <div class="action-list">
+          <div class="action-item">
+            <div class="action-num">1</div>
+            <div class="action-text">Move cold drinks <strong>behind the counter</strong> before 17:00 today.</div>
+          </div>
+          <div class="action-item">
+            <div class="action-num">2</div>
+            <div class="action-text"><strong>Count cold drinks</strong> at 16:45 and again at 18:15 to confirm the pattern.</div>
+          </div>
+          <div class="action-item">
+            <div class="action-num">3</div>
+            <div class="action-text">Ask a trusted person to <strong>help watch the shop</strong> during peak time.</div>
+          </div>
+          <div class="action-item">
+            <div class="action-num">4</div>
+            <div class="action-text"><strong>Update your stock</strong> in this app again tomorrow to track if it improves.</div>
+          </div>
+        </div>
+
+        <div class="card green">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="font-size:28px;">📈</div>
+            <div>
+              <div style="font-weight:700; color:var(--green); font-size:15px;">Expected improvement</div>
+              <div style="font-size:13px; color:var(--text-dim); margin-top:3px;">Other shops reduced loss by up to 60% using this method</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="goTo('s-home')">
+          ✓ &nbsp; Done — Back to Home
+        </button>
+      </div>
+    </div>
+
+  </div><!-- phone-inner -->
+  <div class="phone-home-indicator"></div>
+</div><!-- phone -->
+
+<script>
+  // ── State ──
+  const stock = { drinks: 100, sweets: 60, bread: 30 };
+  const sales = { drinks: 80, sweets: 40, bread: 18 };
+
+  // ── Navigation ──
+  let history = ['s-home'];
+  let currentScreen = 's-home';
+
+  function goTo(id) {
+    const from = document.getElementById(currentScreen);
+    const to = document.getElementById(id);
+    if (!to || currentScreen === id) return;
+
+    from.classList.remove('active');
+    from.classList.add('slide-back');
+    setTimeout(() => from.classList.remove('slide-back'), 350);
+
+    to.classList.add('active');
+    history.push(id);
+    currentScreen = id;
+
+    // Sync summary screen
+    if (id === 's-analyse') syncSummary();
+  }
+
+  function goBack() {
+    if (history.length <= 1) return;
+    history.pop();
+    const prev = history[history.length - 1];
+    const from = document.getElementById(currentScreen);
+    from.classList.remove('active');
+    currentScreen = prev;
+    document.getElementById(prev).classList.add('active');
+  }
+
+  function runAnalysis() {
+    goTo('s-processing');
+    setTimeout(() => {
+      document.getElementById('s-processing').classList.remove('active');
+      currentScreen = 's-results';
+      history.push('s-results');
+      document.getElementById('s-results').classList.add('active');
+    }, 3000);
+  }
+
+  // ── Stock steppers ──
+  function changeStock(item, delta) {
+    stock[item] = Math.max(0, stock[item] + delta);
+    document.getElementById('stock-' + item).textContent = stock[item];
+    document.getElementById('stock-' + item + '-lbl').textContent = stock[item] + ' units';
+  }
+
+  function changeSales(item, delta) {
+    sales[item] = Math.max(0, sales[item] + delta);
+    document.getElementById('sales-' + item).textContent = sales[item];
+    document.getElementById('sales-' + item + '-lbl').textContent = sales[item] + ' units';
+  }
+
+  function syncSummary() {
+    document.getElementById('sum-stock-drinks').textContent = stock.drinks;
+    document.getElementById('sum-stock-sweets').textContent = stock.sweets;
+    document.getElementById('sum-stock-bread').textContent = stock.bread;
+    document.getElementById('sum-sales-drinks').textContent = sales.drinks;
+    document.getElementById('sum-sales-sweets').textContent = sales.sweets;
+    document.getElementById('sum-sales-bread').textContent = sales.bread;
+  }
+</script>
+
+</body>
+</html>
